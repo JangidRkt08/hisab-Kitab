@@ -7,6 +7,7 @@ import { useQuickAdd } from "@/components/shell/quick-add-context";
 import { CategoryIcon } from "@/lib/category-icons";
 import { dayLabel } from "@/lib/dates";
 import { formatINR } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { TransactionRow } from "@/lib/types";
 
 function subtitle(t: TransactionRow) {
@@ -19,7 +20,7 @@ function subtitle(t: TransactionRow) {
   return parts.join(" · ");
 }
 
-function Row({ t, onOpen }: { t: TransactionRow; onOpen: () => void }) {
+function Row({ t, onOpen, bare }: { t: TransactionRow; onOpen: () => void; bare?: boolean }) {
   const color = t.category?.color ?? "var(--muted-foreground)";
   const isIncome = t.type === "income";
   const shared = t.type === "expense" && t.myShare !== t.amount;
@@ -29,7 +30,10 @@ function Row({ t, onOpen }: { t: TransactionRow; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60 focus-visible:outline-none sm:px-5"
+        className={cn(
+          "flex w-full items-center gap-3 py-3 text-left transition-colors hover:bg-secondary/60 focus-visible:bg-secondary/60 focus-visible:outline-none",
+          bare ? "-mx-2 rounded-lg px-2" : "px-4 sm:px-5"
+        )}
       >
         <span
           className="grid size-10 shrink-0 place-items-center rounded-full"
@@ -60,10 +64,13 @@ export function TransactionList({
   rows,
   today,
   filtered,
+  bare = false,
 }: {
   rows: TransactionRow[];
   today: string;
   filtered: boolean;
+  /** Plain rows without boxed groups — for use inside a card. */
+  bare?: boolean;
 }) {
   const { open, edit } = useQuickAdd();
 
@@ -89,7 +96,7 @@ export function TransactionList({
   for (const t of rows) days.set(t.occurredOn, [...(days.get(t.occurredOn) ?? []), t]);
 
   return (
-    <div className="space-y-6">
+    <div className={bare ? "space-y-4" : "space-y-6"}>
       {[...days].map(([day, items]) => {
         const spent = items.reduce((s, t) => s + (t.type === "expense" ? t.myShare : 0), 0);
         return (
@@ -98,9 +105,9 @@ export function TransactionList({
               <h2 className="text-sm font-semibold">{dayLabel(day, today)}</h2>
               {spent > 0 && <span className="num text-xs text-muted-foreground">Spent {formatINR(Math.round(spent * 100) / 100)}</span>}
             </div>
-            <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+            <ul className={bare ? "divide-y" : "divide-y overflow-hidden rounded-xl border bg-card"}>
               {items.map((t) => (
-                <Row key={t.id} t={t} onOpen={() => edit(t)} />
+                <Row key={t.id} t={t} bare={bare} onOpen={() => edit(t)} />
               ))}
             </ul>
           </section>

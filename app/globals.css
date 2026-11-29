@@ -13,6 +13,11 @@
   --color-spend: var(--spend);
   --color-pending: var(--pending);
   --color-pending-soft: var(--pending-soft);
+  --color-need: var(--need);
+  --color-want: var(--want);
+  --color-save: var(--save);
+  --color-bar: var(--bar);
+  --color-baseline: var(--baseline);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -76,6 +81,13 @@
   --spend: #C8432F;
   --pending: #B87A14;
   --pending-soft: #FBF0DC;
+  /* 50/30/20 buckets — validated (CVD + contrast) against the card surface */
+  --need: #4F6BD8;
+  --want: #D9962B;
+  --save: #0E8A5F;
+  /* neutral chart ink: ranked bars, comparison baselines */
+  --bar: #44524C;
+  --baseline: #A3AFAA;
   /* charts */
   --chart-1: #0E8A5F;
   --chart-2: #D9962B;
@@ -116,6 +128,11 @@
   --spend: #EE7660;
   --pending: #E8AE4A;
   --pending-soft: #2E2410;
+  --need: #5E78E6;
+  --want: #C98500;
+  --save: #199E70;
+  --bar: #A9B8B1;
+  --baseline: #56645E;
   --chart-1: #3CC48C;
   --chart-2: #E8AE4A;
   --chart-3: #7F95F0;
