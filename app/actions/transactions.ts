@@ -56,33 +56,39 @@ const NewTransaction = z
 
 export type NewTransactionInput = z.input<typeof NewTransaction>;
 
-export async function createTransaction(input: NewTransactionInput): Promise<Result<{ id: string }>> {
-  const parsed = NewTransaction.safeParse(input);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const t = parsed.data;
+type Parsed = z.output<typeof NewTransaction>;
 
+/** Row values + friend splits for a validated form submission. */
+function toRecord(t: Parsed) {
   const isExpense = t.type === "expense";
+  const friendPaid = isExpense && t.paidBy !== "me";
   const { myShare, splits } = isExpense
     ? computeSplit({ amount: t.amount, paidBy: t.paidBy, splitWith: t.splitWith, includeMe: t.includeMe })
     : { myShare: t.amount, splits: [] };
-
-  if (!isSupabaseConfigured) return { ok: true, preview: true, id: "preview" };
-
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("transactions")
-    .insert({
+  return {
+    row: {
       type: t.type,
       amount: t.amount,
       my_share: myShare,
       occurred_on: t.occurredOn,
       category_id: t.categoryId,
-      account_id: isExpense && t.paidBy !== "me" ? null : t.accountId,
-      paid_by_friend_id: isExpense && t.paidBy !== "me" ? t.paidBy : null,
+      account_id: friendPaid ? null : t.accountId,
+      paid_by_friend_id: friendPaid ? t.paidBy : null,
       note: t.note || null,
-    })
-    .select("id")
-    .single();
+    },
+    splits,
+  };
+}
+
+export async function createTransaction(input: NewTransactionInput): Promise<Result<{ id: string }>> {
+  const parsed = NewTransaction.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { row, splits } = toRecord(parsed.data);
+
+  if (!isSupabaseConfigured) return { ok: true, preview: true, id: "preview" };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("transactions").insert(row).select("id").single();
   if (error || !data) return { ok: false, error: "Couldn't save. Check your connection and try again." };
 
   if (splits.length) {
@@ -97,6 +103,31 @@ export async function createTransaction(input: NewTransactionInput): Promise<Res
 
   refresh();
   return { ok: true, id: data.id };
+}
+
+export async function updateTransaction(id: string, input: NewTransactionInput): Promise<Result<{ id: string }>> {
+  const parsed = NewTransaction.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { row, splits } = toRecord(parsed.data);
+
+  if (!isSupabaseConfigured) return { ok: true, preview: true, id };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("transactions").update(row).eq("id", id);
+  if (error) return { ok: false, error: "Couldn't save changes. Try again." };
+
+  // Replace the friend splits wholesale; settlements are separate and stay untouched.
+  const { error: delError } = await supabase.from("splits").delete().eq("transaction_id", id);
+  if (delError) return { ok: false, error: "Couldn't update the split with friends. Try again." };
+  if (splits.length) {
+    const { error: splitError } = await supabase
+      .from("splits")
+      .insert(splits.map((s) => ({ transaction_id: id, friend_id: s.friendId, amount: s.amount })));
+    if (splitError) return { ok: false, error: "Couldn't update the split with friends. Try again." };
+  }
+
+  refresh();
+  return { ok: true, id };
 }
 
 export async function deleteTransaction(id: string): Promise<Result> {

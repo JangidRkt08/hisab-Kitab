@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import {
   Banknote,
   Bus,
@@ -42,10 +43,6 @@ const ICONS: Record<string, LucideIcon> = {
   "plus-circle": CirclePlus,
 };
 
-export function categoryIcon(name: string): LucideIcon {
-  return ICONS[name] ?? Circle;
-}
-
 export const ACCOUNT_ICONS: Record<AccountKind, LucideIcon> = {
   upi: Smartphone,
   cash: Banknote,
@@ -53,3 +50,8 @@ export const ACCOUNT_ICONS: Record<AccountKind, LucideIcon> = {
   wallet: Wallet,
   bank: Landmark,
 };
+
+/** Renders a category's icon by its stored name. */
+export function CategoryIcon({ name, ...props }: { name: string } & React.ComponentProps<LucideIcon>) {
+  return createElement(ICONS[name] ?? Circle, props);
+}

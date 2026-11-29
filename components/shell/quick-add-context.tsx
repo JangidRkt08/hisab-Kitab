@@ -7,10 +7,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QuickAddForm } from "@/components/expense/quick-add-form";
 import { getQuickAddData } from "@/app/actions/transactions";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import type { QuickAddData } from "@/lib/types";
+import type { QuickAddData, TransactionRow } from "@/lib/types";
 
-type QuickAdd = { open: () => void };
-const Ctx = createContext<QuickAdd>({ open: () => {} });
+type QuickAdd = { open: () => void; edit: (row: TransactionRow) => void };
+const Ctx = createContext<QuickAdd>({ open: () => {}, edit: () => {} });
 export const useQuickAdd = () => useContext(Ctx);
 
 const STALE_MS = 2 * 60 * 1000;
@@ -35,6 +35,7 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const [data, setData] = useState<QuickAddData | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [editing, setEditing] = useState<TransactionRow | null>(null);
   const loadedAt = useRef(0);
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const touch = useMediaQuery("(pointer: coarse)");
@@ -48,10 +49,23 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const open = useCallback(() => {
+  const show = useCallback(() => {
     setOpen(true);
     if (Date.now() - loadedAt.current > STALE_MS) void load();
   }, [load]);
+
+  const open = useCallback(() => {
+    setEditing(null);
+    show();
+  }, [show]);
+
+  const edit = useCallback(
+    (row: TransactionRow) => {
+      setEditing(row);
+      show();
+    },
+    [show]
+  );
 
   // Warm the options up shortly after load so the sheet opens instantly.
   useEffect(() => {
@@ -76,12 +90,14 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
 
   const body = data ? (
     <QuickAddForm
-      key={formKey}
+      key={editing ? `edit-${editing.id}` : formKey}
       data={data}
+      initial={editing ?? undefined}
       touch={touch || !isDesktop}
       onSaved={() => {
         setOpen(false);
         setFormKey((k) => k + 1);
+        setEditing(null);
       }}
       onFriendAdded={(f) => setData((d) => (d ? { ...d, friends: [...d.friends, f] } : d))}
     />
@@ -89,11 +105,11 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
     <FormSkeleton />
   );
 
-  const title = "Add expense";
+  const title = editing ? (editing.type === "income" ? "Edit income" : "Edit expense") : "Add expense";
   const description = "Amount, category and how you paid. Add friends if someone else paid or you split it.";
 
   return (
-    <Ctx.Provider value={{ open }}>
+    <Ctx.Provider value={{ open, edit }}>
       {children}
       {isDesktop ? (
         <Dialog open={isOpen} onOpenChange={setOpen}>

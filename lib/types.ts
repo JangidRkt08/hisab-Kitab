@@ -21,3 +21,27 @@ export type QuickAddData = {
   friends: Friend[];
   preview: boolean;
 };
+
+export type SplitRow = { friendId: string; name: string; amount: number };
+
+/** A transaction with everything the UI needs to show and edit it. */
+export type TransactionRow = {
+  id: string;
+  type: TxnType;
+  amount: number;
+  myShare: number;
+  occurredOn: string;
+  note: string | null;
+  category: Category | null;
+  account: Account | null;
+  payer: Friend | null; // set when a friend paid the bill
+  splits: SplitRow[]; // + friend owes me, − I owe friend
+};
+
+export type TransactionFilters = {
+  q?: string;
+  type?: "expense" | "income";
+  cat?: string;
+  acct?: string;
+  friend?: string;
+};

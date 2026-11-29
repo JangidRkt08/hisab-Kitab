@@ -1,16 +1,16 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { format, subDays } from "date-fns";
-import { CalendarDays, Check, Loader2, Plus, UserPlus, Users, X } from "lucide-react";
+import { CalendarDays, Check, Loader2, Plus, Trash2, UserPlus, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Keypad } from "./keypad";
-import { createFriend, createTransaction, deleteTransaction } from "@/app/actions/transactions";
+import { createFriend, createTransaction, deleteTransaction, updateTransaction } from "@/app/actions/transactions";
 import { evaluateAmount, hasOperator, pressKey } from "@/lib/amount";
-import { ACCOUNT_ICONS, categoryIcon } from "@/lib/category-icons";
+import { ACCOUNT_ICONS, CategoryIcon } from "@/lib/category-icons";
 import { formatINR } from "@/lib/format";
 import { computeSplit } from "@/lib/split";
 import { cn } from "@/lib/utils";
-import type { Friend, QuickAddData } from "@/lib/types";
+import type { Friend, QuickAddData, TransactionRow } from "@/lib/types";
 
 const LAST_ACCOUNT_KEY = "paisa:last-account";
 const VISIBLE_CATEGORIES = 8;
@@ -153,28 +153,38 @@ export function QuickAddForm({
   touch,
   onSaved,
   onFriendAdded,
+  initial,
 }: {
   data: QuickAddData;
   touch: boolean;
+  /** When set, the form edits this transaction instead of adding a new one. */
+  initial?: TransactionRow;
   onSaved: () => void;
   onFriendAdded: (f: Friend) => void;
 }) {
   const today = format(new Date(), "yyyy-MM-dd");
   const yesterday = format(subDays(new Date(), 1), "yyyy-MM-dd");
 
-  const [type, setType] = useState<"expense" | "income">("expense");
-  const [expr, setExpr] = useState("");
-  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const payer = initial?.payer;
+  const [type, setType] = useState<"expense" | "income">(initial?.type === "income" ? "income" : "expense");
+  const [expr, setExpr] = useState(initial ? String(initial.amount) : "");
+  const [categoryId, setCategoryId] = useState<string | null>(initial?.category?.id ?? null);
   const [accountId, setAccountId] = useState<string | null>(() => {
+    if (initial?.account) return initial.account.id;
     const last = readLastAccount();
     return data.accounts.find((a) => a.id === last)?.id ?? data.accounts[0]?.id ?? null;
   });
-  const [date, setDate] = useState(today);
-  const [note, setNote] = useState("");
-  const [withFriends, setWithFriends] = useState(false);
-  const [paidBy, setPaidBy] = useState<string>("me");
-  const [splitWith, setSplitWith] = useState<string[]>([]);
-  const [includeMe, setIncludeMe] = useState(true);
+  const [date, setDate] = useState(initial?.occurredOn ?? today);
+  const [note, setNote] = useState(initial?.note ?? "");
+  const [withFriends, setWithFriends] = useState(Boolean(payer || initial?.splits.length));
+  const [paidBy, setPaidBy] = useState<string>(payer?.id ?? "me");
+  const [splitWith, setSplitWith] = useState<string[]>(() => {
+    if (!initial) return [];
+    if (payer) return initial.myShare < initial.amount ? [payer.id] : [];
+    return initial.splits.map((s) => s.friendId);
+  });
+  const [includeMe, setIncludeMe] = useState(initial ? Boolean(payer) || initial.myShare > 0 : true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -216,18 +226,29 @@ export function QuickAddForm({
     }
     setError(null);
 
+    const input = {
+      type,
+      amount,
+      categoryId: category.id,
+      accountId: friendPaid ? null : accountId,
+      occurredOn: date,
+      note,
+      paidBy: friendsActive ? paidBy : "me",
+      splitWith: friendsActive ? splitWith : [],
+      includeMe,
+    };
+
     start(async () => {
-      const res = await createTransaction({
-        type,
-        amount,
-        categoryId: category.id,
-        accountId: friendPaid ? null : accountId,
-        occurredOn: date,
-        note,
-        paidBy: friendsActive ? paidBy : "me",
-        splitWith: friendsActive ? splitWith : [],
-        includeMe,
-      });
+      if (initial) {
+        const res = await updateTransaction(initial.id, input);
+        if (!res.ok) return setError(res.error);
+        toast.success(`Updated ${formatINR(amount)} · ${category.name}`, {
+          description: res.preview ? "Preview mode: not stored" : undefined,
+        });
+        return onSaved();
+      }
+
+      const res = await createTransaction(input);
       if (!res.ok) return setError(res.error);
       if (accountId && !friendPaid) rememberAccount(accountId);
 
@@ -244,6 +265,17 @@ export function QuickAddForm({
               },
             },
       });
+      onSaved();
+    });
+  }
+
+  function remove() {
+    if (!initial) return;
+    if (!confirmDelete) return setConfirmDelete(true);
+    start(async () => {
+      const res = await deleteTransaction(initial.id);
+      if (!res.ok) return setError(res.error);
+      toast(res.preview ? "Deleted (preview mode: not stored)" : "Deleted");
       onSaved();
     });
   }
@@ -295,7 +327,6 @@ export function QuickAddForm({
           <FieldLabel>Category</FieldLabel>
           <div className="flex flex-wrap gap-2">
             {visible.map((c) => {
-              const Icon = categoryIcon(c.icon);
               return (
                 <Chip
                   key={c.id}
@@ -306,7 +337,7 @@ export function QuickAddForm({
                     setError(null);
                   }}
                 >
-                  <Icon className="size-4" style={{ color: c.color }} />
+                  <CategoryIcon name={c.icon} className="size-4" style={{ color: c.color }} />
                   {c.name}
                 </Chip>
               );
@@ -495,15 +526,32 @@ export function QuickAddForm({
           <p role="alert" className="text-center text-sm text-destructive">{error}</p>
         )}
         {touch && <Keypad onKey={(k) => setExpr((e) => pressKey(e, k))} />}
-        <Button type="submit" size="lg" disabled={pending} className="h-12 w-full text-base">
-          {pending ? (
-            <Loader2 className="size-5 animate-spin" />
-          ) : amount ? (
-            <>Save {formatINR(amount)}{category ? ` · ${category.name}` : ""}</>
-          ) : (
-            "Save"
+        <div className="flex gap-2">
+          {initial && (
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              disabled={pending}
+              onClick={remove}
+              onBlur={() => setConfirmDelete(false)}
+              aria-label={confirmDelete ? "Confirm delete" : "Delete"}
+              className={cn("h-12 text-destructive hover:text-destructive", confirmDelete ? "px-4" : "w-12 px-0")}
+            >
+              <Trash2 className="size-5" />
+              {confirmDelete && "Tap again to delete"}
+            </Button>
           )}
-        </Button>
+          <Button type="submit" size="lg" disabled={pending} className="h-12 flex-1 text-base">
+            {pending ? (
+              <Loader2 className="size-5 animate-spin" />
+            ) : amount ? (
+              <>{initial ? "Save changes" : `Save ${formatINR(amount)}${category ? ` · ${category.name}` : ""}`}</>
+            ) : (
+              "Save"
+            )}
+          </Button>
+        </div>
       </div>
     </form>
   );
