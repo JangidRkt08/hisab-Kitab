@@ -265,6 +265,14 @@ export function QuickAddForm({
               },
             },
       });
+      if (res.alert) {
+        const a = res.alert;
+        const msg = a.over
+          ? `${a.name} is over budget: ${formatINR(a.spent)} of ${formatINR(a.limit)}`
+          : `${a.name} budget ${Math.round((a.spent / a.limit) * 100)}% used: ${formatINR(a.limit - a.spent)} left`;
+        if (a.over) toast.error(msg);
+        else toast.warning(msg);
+      }
       onSaved();
     });
   }

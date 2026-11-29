@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { DEFAULT_ACCOUNTS, DEFAULT_CATEGORIES, PREVIEW_FRIENDS } from "@/lib/defaults";
 import { computeSplit } from "@/lib/split";
+import { getBudgetAlert } from "@/lib/data/budgets";
 import type { QuickAddData } from "@/lib/types";
 
 type Result<T = object> = ({ ok: true; preview?: boolean } & T) | { ok: false; error: string };
@@ -80,12 +81,24 @@ function toRecord(t: Parsed) {
   };
 }
 
-export async function createTransaction(input: NewTransactionInput): Promise<Result<{ id: string }>> {
+export type BudgetAlert = { name: string; spent: number; limit: number; over: boolean } | null;
+
+/** After a save: did this expense push its category to 80%+ of the monthly limit? */
+async function alertFor(t: Parsed): Promise<BudgetAlert> {
+  if (t.type !== "expense") return null;
+  try {
+    return await getBudgetAlert(t.categoryId, t.occurredOn.slice(0, 7));
+  } catch {
+    return null; // never block a save on the budget check
+  }
+}
+
+export async function createTransaction(input: NewTransactionInput): Promise<Result<{ id: string; alert?: BudgetAlert }>> {
   const parsed = NewTransaction.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const { row, splits } = toRecord(parsed.data);
 
-  if (!isSupabaseConfigured) return { ok: true, preview: true, id: "preview" };
+  if (!isSupabaseConfigured) return { ok: true, preview: true, id: "preview", alert: await alertFor(parsed.data) };
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("transactions").insert(row).select("id").single();
@@ -102,7 +115,7 @@ export async function createTransaction(input: NewTransactionInput): Promise<Res
   }
 
   refresh();
-  return { ok: true, id: data.id };
+  return { ok: true, id: data.id, alert: await alertFor(parsed.data) };
 }
 
 export async function updateTransaction(id: string, input: NewTransactionInput): Promise<Result<{ id: string }>> {

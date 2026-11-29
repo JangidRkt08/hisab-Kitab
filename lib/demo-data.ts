@@ -111,3 +111,13 @@ export function demoSettlements() {
     { id: "demo-s2", friendId: PREVIEW_FRIENDS[0].id, amount: -300, date: `${shiftMonth(month, -2)}-15`, accountName: "Cash", note: null },
   ];
 }
+
+/** Sample monthly limits (by category name) for preview mode. */
+export const DEMO_BUDGETS: Record<string, number> = {
+  Food: 2500,
+  Groceries: 4500,
+  Travel: 1500,
+  Shopping: 2000,
+  Entertainment: 1500,
+  Rent: 9000,
+};
