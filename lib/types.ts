@@ -45,3 +45,13 @@ export type TransactionFilters = {
   acct?: string;
   friend?: string;
 };
+
+export type FriendSummary = Friend & {
+  phone: string | null;
+  balance: number; // + they owe me, − I owe them
+  lastActivity: string | null;
+};
+
+export type FriendActivity =
+  | { kind: "split"; id: string; date: string; title: string; bill: number; paidByFriend: boolean; amount: number }
+  | { kind: "settlement"; id: string; date: string; amount: number; accountName: string | null; note: string | null };

@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -26,8 +27,20 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
+/** Active-tab highlight needs the URL, so it streams in; the fallback is the same nav unhighlighted. */
 export function Sidebar({ account }: { account: React.ReactNode }) {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<SidebarBody pathname="" account={account} />}>
+      <SidebarWithPath account={account} />
+    </Suspense>
+  );
+}
+
+function SidebarWithPath({ account }: { account: React.ReactNode }) {
+  return <SidebarBody pathname={usePathname()} account={account} />;
+}
+
+function SidebarBody({ pathname, account }: { pathname: string; account: React.ReactNode }) {
   const { open } = useQuickAdd();
 
   return (

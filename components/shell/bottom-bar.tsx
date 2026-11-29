@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { cn } from "@/lib/utils";
 import { isActive, planNav, primaryNav, type NavItem } from "./nav";
 import { useQuickAdd } from "./quick-add-context";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 function BarLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const active = isActive(pathname, item.href);
@@ -28,7 +28,18 @@ function BarLink({ item, pathname }: { item: NavItem; pathname: string }) {
 
 /** Mobile navigation: four destinations + a raised add button in the thumb zone. */
 export function BottomBar() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<BottomBarBody pathname="" />}>
+      <BottomBarWithPath />
+    </Suspense>
+  );
+}
+
+function BottomBarWithPath() {
+  return <BottomBarBody pathname={usePathname()} />;
+}
+
+function BottomBarBody({ pathname }: { pathname: string }) {
   const { open } = useQuickAdd();
   const [moreOpen, setMoreOpen] = useState(false);
   const [home, activity, friends] = primaryNav;

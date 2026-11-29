@@ -1,7 +1,11 @@
-const inr = new Intl.NumberFormat("en-IN", {
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 0,
-});
+const inrWhole = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const inrPaise = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Whole rupees stay whole (₹450); anything with paise shows both digits (₹942.50). */
+function fmt(n: number) {
+  const rounded = Math.round(n * 100) / 100;
+  return Number.isInteger(rounded) ? inrWhole.format(rounded) : inrPaise.format(rounded);
+}
 
 const inrCompact = new Intl.NumberFormat("en-IN", {
   notation: "compact",
@@ -10,7 +14,7 @@ const inrCompact = new Intl.NumberFormat("en-IN", {
 
 /** ₹1,25,000 or ₹1,250.50 — Indian digit grouping. */
 export function formatINR(amount: number, opts: { sign?: boolean } = {}) {
-  const abs = inr.format(Math.abs(amount));
+  const abs = fmt(Math.abs(amount));
   const sign = amount < 0 ? "−" : opts.sign && amount > 0 ? "+" : "";
   return `${sign}₹${abs}`;
 }

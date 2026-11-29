@@ -102,3 +102,12 @@ export function demoTransactions(): TransactionRow[] {
   cache = { key: today, rows };
   return rows;
 }
+
+/** Sample settle-ups so preview balances look lived-in. + friend paid me, − I paid friend. */
+export function demoSettlements() {
+  const month = todayISO().slice(0, 7);
+  return [
+    { id: "demo-s1", friendId: PREVIEW_FRIENDS[1].id, amount: 500, date: `${shiftMonth(month, -1)}-28`, accountName: "UPI", note: "For dinners" },
+    { id: "demo-s2", friendId: PREVIEW_FRIENDS[0].id, amount: -300, date: `${shiftMonth(month, -2)}-15`, accountName: "Cash", note: null },
+  ];
+}
