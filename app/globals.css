@@ -1,0 +1,159 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-figtree);
+    --font-heading: var(--font-bricolage);
+  --color-income: var(--income);
+  --color-spend: var(--spend);
+  --color-pending: var(--pending);
+  --color-pending-soft: var(--pending-soft);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Paisa palette — cool paper, green-black ink, emerald = money kept */
+  --background: #F6F8F7;
+  --foreground: #13201B;
+  --card: #FFFFFF;
+  --card-foreground: #13201B;
+  --popover: #FFFFFF;
+  --popover-foreground: #13201B;
+  --primary: #0E8A5F;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E8EEEB;
+  --secondary-foreground: #13201B;
+  --muted: #EDF1EF;
+  --muted-foreground: #5C6B65;
+  --accent: #E3F1EA;
+  --accent-foreground: #0B5E42;
+  --destructive: #C8432F;
+  --border: #DDE4E1;
+  --input: #D3DCD8;
+  --ring: #0E8A5F;
+  /* money semantics */
+  --income: #0E8A5F;
+  --spend: #C8432F;
+  --pending: #B87A14;
+  --pending-soft: #FBF0DC;
+  /* charts */
+  --chart-1: #0E8A5F;
+  --chart-2: #D9962B;
+  --chart-3: #4F6BD8;
+  --chart-4: #D2558C;
+  --chart-5: #2B9EB3;
+  --radius: 0.75rem;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #13201B;
+  --sidebar-primary: #0E8A5F;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E3F1EA;
+  --sidebar-accent-foreground: #0B5E42;
+  --sidebar-border: #DDE4E1;
+  --sidebar-ring: #0E8A5F;
+}
+
+.dark {
+  --background: #0D1412;
+  --foreground: #E6EEEA;
+  --card: #131C19;
+  --card-foreground: #E6EEEA;
+  --popover: #16201C;
+  --popover-foreground: #E6EEEA;
+  --primary: #2FB57F;
+  --primary-foreground: #062418;
+  --secondary: #1B2622;
+  --secondary-foreground: #E6EEEA;
+  --muted: #1A2420;
+  --muted-foreground: #93A39C;
+  --accent: #173328;
+  --accent-foreground: #8FE0BC;
+  --destructive: #E5654F;
+  --border: #23302B;
+  --input: #2C3A34;
+  --ring: #2FB57F;
+  --income: #3CC48C;
+  --spend: #EE7660;
+  --pending: #E8AE4A;
+  --pending-soft: #2E2410;
+  --chart-1: #3CC48C;
+  --chart-2: #E8AE4A;
+  --chart-3: #7F95F0;
+  --chart-4: #E77AAA;
+  --chart-5: #4CC0D4;
+  --sidebar: #101815;
+  --sidebar-foreground: #E6EEEA;
+  --sidebar-primary: #2FB57F;
+  --sidebar-primary-foreground: #062418;
+  --sidebar-accent: #173328;
+  --sidebar-accent-foreground: #8FE0BC;
+  --sidebar-border: #23302B;
+  --sidebar-ring: #2FB57F;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+@layer utilities {
+  /* amounts: display face + tabular figures so columns of ₹ line up */
+  .num {
+    font-family: var(--font-bricolage);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+    letter-spacing: -0.01em;
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

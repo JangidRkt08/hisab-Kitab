@@ -1,0 +1,13 @@
+# Backup ping so the free Supabase project never pauses, even if Vercel Cron misses a run.
+# Repo → Settings → Secrets and variables → Actions: add APP_URL (e.g. https://paisa-xyz.vercel.app) and CRON_SECRET.
+name: keep-alive
+on:
+  schedule:
+    - cron: "0 4 */3 * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/keep-alive"
