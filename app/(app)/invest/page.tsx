@@ -14,10 +14,13 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { formatINR } from "@/lib/format";
 import { ASSUMPTIONS } from "@/lib/wealth";
 import { cn } from "@/lib/utils";
+import { FEATURES } from "@/lib/features";
+import { Lock } from "lucide-react";
 
 export const metadata: Metadata = { title: "Grow wealth" };
 
 export default function InvestPage() {
+  if (!FEATURES.growWealth) return <Locked />;
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -27,6 +30,25 @@ export default function InvestPage() {
       <Suspense fallback={<WealthSkeleton />}>
         <WealthContent />
       </Suspense>
+    </div>
+  );
+}
+
+function Locked() {
+  return (
+    <div className="space-y-6">
+      <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">Grow wealth</h1>
+      <section className="flex items-start gap-4 rounded-xl border border-dashed bg-card/60 p-6 sm:p-8">
+        <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-secondary text-muted-foreground">
+          <Lock className="size-5" />
+        </span>
+        <div className="space-y-1">
+          <p className="font-medium">Being reworked</p>
+          <p className="max-w-prose text-sm text-muted-foreground">
+            This section is locked for now while it&apos;s being redesigned. Your goals and emergency fund are in Goals.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

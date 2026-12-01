@@ -5,9 +5,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Keypad } from "./keypad";
 import { createFriend, createTransaction, deleteTransaction, updateTransaction } from "@/app/actions/transactions";
+import { createRecurring } from "@/app/actions/recurring";
 import { evaluateAmount, hasOperator, pressKey } from "@/lib/amount";
 import { ACCOUNT_ICONS, CategoryIcon } from "@/lib/category-icons";
-import { formatINR } from "@/lib/format";
+import { formatINR, ordinal } from "@/lib/format";
 import { computeSplit } from "@/lib/split";
 import { cn } from "@/lib/utils";
 import type { Friend, QuickAddData, TransactionRow } from "@/lib/types";
@@ -185,6 +186,7 @@ export function QuickAddForm({
   });
   const [includeMe, setIncludeMe] = useState(initial ? Boolean(payer) || initial.myShare > 0 : true);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [repeat, setRepeat] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -251,6 +253,20 @@ export function QuickAddForm({
       const res = await createTransaction(input);
       if (!res.ok) return setError(res.error);
       if (accountId && !friendPaid) rememberAccount(accountId);
+
+      if (repeat && !friendsActive) {
+        const r = await createRecurring({
+          type,
+          amount,
+          categoryId: category.id,
+          accountId,
+          note,
+          dayOfMonth: Number(date.slice(8, 10)),
+          lastDoneMonth: date.slice(0, 7), // this month's entry was just added
+        });
+        if (r.ok) toast(`Repeats every month on the ${ordinal(Number(date.slice(8, 10)))}`);
+        else toast.error(r.error);
+      }
 
       const id = res.id;
       toast.success(`Saved ${formatINR(amount)} · ${category.name}`, {
@@ -526,6 +542,22 @@ export function QuickAddForm({
             className="h-10 w-full rounded-lg border bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
           />
         </div>
+
+        {/* Repeat monthly (new entries without friends) */}
+        {!initial && !friendsActive && (
+          <label className="flex items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={repeat}
+              onChange={(e) => setRepeat(e.target.checked)}
+              className="size-4 accent-[var(--primary)]"
+            />
+            <span>
+              Repeat every month
+              <span className="block text-xs text-muted-foreground">For rent, SIP, recharge, salary. You&apos;ll get a one-tap reminder when it&apos;s due.</span>
+            </span>
+          </label>
+        )}
       </div>
 
       {/* Pinned bottom: keypad + save */}

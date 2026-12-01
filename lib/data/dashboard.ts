@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { currentMonth, monthBounds, shiftMonth, todayISO } from "@/lib/dates";
 import { getTransactionsBetween, summarize } from "./transactions";
 import { getFriendSummaries } from "./friends";
+import { getDueRecurring } from "./recurring";
 import type { Bucket, TransactionRow } from "@/lib/types";
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -35,10 +36,11 @@ export async function getDashboard() {
   const day = Number(today.slice(8, 10));
   const days = daysIn(month);
 
-  const [rows, friends, targets] = await Promise.all([
+  const [rows, friends, targets, due] = await Promise.all([
     getTransactionsBetween(monthBounds(prev).start, monthBounds(month).end),
     getFriendSummaries(),
     getTargets(),
+    getDueRecurring(),
   ]);
   const thisRows = rows.filter((t) => t.occurredOn.startsWith(month));
   const prevRows = rows.filter((t) => t.occurredOn.startsWith(prev));
@@ -108,6 +110,32 @@ export async function getDashboard() {
         ]
       : categories;
 
+  // First week of the month: a short recap of last month.
+  let recap: null | {
+    month: string;
+    spent: number;
+    income: number;
+    keptPct: number | null;
+    top: { name: string; amount: number; color: string }[];
+  } = null;
+  if (day <= 7 && prevRows.length) {
+    const byCat = new Map<string, { name: string; amount: number; color: string }>();
+    for (const t of prevRows) {
+      if (t.type !== "expense" || !t.myShare) continue;
+      const key = t.category?.id ?? "none";
+      const c = byCat.get(key) ?? { name: t.category?.name ?? "Uncategorised", amount: 0, color: t.category?.color ?? "#7B8580" };
+      c.amount += t.myShare;
+      byCat.set(key, c);
+    }
+    recap = {
+      month: prev,
+      spent: before.spent,
+      income: before.income,
+      keptPct: before.income > 0 ? Math.round(((before.income - before.spent) / before.income) * 100) : null,
+      top: [...byCat.values()].sort((a, b) => b.amount - a.amount).slice(0, 3).map((c) => ({ ...c, amount: round(c.amount) })),
+    };
+  }
+
   const left = round(income - now.spent);
   const daysLeft = days - day + 1; // including today
 
@@ -131,6 +159,8 @@ export async function getDashboard() {
     categories: topCategories,
     trend,
     recent: thisRows.slice(0, 6),
+    recap,
+    due: due.items,
     friends: {
       owedToMe: round(friends.reduce((s, f) => s + Math.max(f.balance, 0), 0)),
       iOwe: round(friends.reduce((s, f) => s + Math.max(-f.balance, 0), 0)),

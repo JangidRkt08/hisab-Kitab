@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ellipsis, Plus } from "lucide-react";
+import { Ellipsis, Lock, Plus } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { isActive, planNav, primaryNav, type NavItem } from "./nav";
@@ -95,6 +95,7 @@ function BottomBarBody({ pathname }: { pathname: string }) {
                 >
                   <item.icon className="size-5" />
                   {item.label}
+                  {item.locked && <Lock className="ml-auto size-3.5 opacity-60" aria-label="Locked" />}
                 </Link>
               ))}
             </div>

@@ -14,6 +14,7 @@ import { getSessionUser } from "@/lib/supabase/server";
 import { monthLabel } from "@/lib/dates";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DueCard } from "@/components/recurring/due-card";
 import { AddFirstExpense } from "./add-first-expense";
 import { Greeting } from "./greeting";
 
@@ -138,6 +139,10 @@ async function HomeContent() {
         )}
       </section>
 
+      {d.recap && <Recap recap={d.recap} />}
+
+      <DueCard items={d.due} />
+
       {!hasData ? (
         <AddFirstExpense />
       ) : (
@@ -190,5 +195,48 @@ async function HomeContent() {
         </div>
       )}
     </div>
+  );
+}
+
+type RecapData = NonNullable<Awaited<ReturnType<typeof getDashboard>>["recap"]>;
+
+/** Shown in the first week of a month: how last month went, in one card. */
+function Recap({ recap }: { recap: RecapData }) {
+  const name = monthLabel(recap.month).split(" ")[0];
+  return (
+    <section className="rounded-xl border bg-card p-5 sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="font-heading text-base font-semibold">{name} in review</h2>
+        <SeeAll href={`/insights?month=${recap.month}`} label="Full insights" />
+      </div>
+      <dl className="grid grid-cols-3 gap-4">
+        <div>
+          <dt className="text-xs text-muted-foreground">Spent</dt>
+          <dd className="text-xl"><Money amount={recap.spent} /></dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Income</dt>
+          <dd className="text-xl"><Money amount={recap.income} tone="income" /></dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">You kept</dt>
+          <dd className={cn("num text-xl font-semibold", recap.keptPct !== null && recap.keptPct < 0 ? "text-spend" : "text-income")}>
+            {recap.keptPct === null ? "—" : `${recap.keptPct}%`}
+          </dd>
+        </div>
+      </dl>
+      {recap.top.length > 0 && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Most went to{" "}
+          {recap.top.map((c, i) => (
+            <span key={c.name}>
+              {i > 0 && (i === recap.top.length - 1 ? " and " : ", ")}
+              <span className="font-medium text-foreground">{c.name}</span> <span className="num">({formatINR(c.amount)})</span>
+            </span>
+          ))}
+          .
+        </p>
+      )}
+    </section>
   );
 }

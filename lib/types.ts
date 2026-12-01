@@ -74,3 +74,14 @@ export type Investment = {
   currentValue: number;
   startedOn: string | null;
 };
+
+export type RecurringRule = {
+  id: string;
+  type: "expense" | "income";
+  amount: number;
+  note: string | null;
+  dayOfMonth: number;
+  lastDoneMonth: string | null;
+  category: Category | null;
+  account: Account | null;
+};

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { ServiceWorker } from "@/components/pwa";
 import "./globals.css";
 
 const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
   description: "Track spending, settle up with friends, and grow your savings.",
   applicationName: "Paisa",
   appleWebApp: { capable: true, title: "Paisa", statusBarStyle: "default" },
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
@@ -43,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           {children}
           <Toaster position="top-center" />
+          <ServiceWorker />
         </ThemeProvider>
       </body>
     </html>

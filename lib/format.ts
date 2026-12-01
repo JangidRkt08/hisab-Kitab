@@ -35,3 +35,9 @@ export function splitINR(amount: number) {
     paise: paise ? String(paise).padStart(2, "0") : null,
   };
 }
+
+/** 1st, 2nd, 3rd, 11th, 22nd… */
+export function ordinal(n: number) {
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  return `${n}${suffix}`;
+}

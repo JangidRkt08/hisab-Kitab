@@ -75,6 +75,17 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(id);
   }, [load]);
 
+  // Home-screen shortcut "Add expense" opens /?add=1
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("add") !== "1") return;
+    url.searchParams.delete("add");
+    window.history.replaceState(null, "", url.pathname + url.search);
+    // Wait a frame so the page has painted before the sheet slides up.
+    const id = requestAnimationFrame(() => open());
+    return () => cancelAnimationFrame(id);
+  }, [open]);
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement;

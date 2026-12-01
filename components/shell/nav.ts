@@ -4,12 +4,14 @@ import {
   Goal,
   House,
   PiggyBank,
+  Repeat,
   Sprout,
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { FEATURES } from "@/lib/features";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+export type NavItem = { href: string; label: string; icon: LucideIcon; locked?: boolean };
 
 /** Everyday screens — shown in the sidebar and (first four) in the mobile bar. */
 export const primaryNav: NavItem[] = [
@@ -23,7 +25,8 @@ export const primaryNav: NavItem[] = [
 export const planNav: NavItem[] = [
   { href: "/budgets", label: "Budgets", icon: PiggyBank },
   { href: "/goals", label: "Goals", icon: Goal },
-  { href: "/invest", label: "Grow wealth", icon: Sprout },
+  { href: "/recurring", label: "Repeating", icon: Repeat },
+  { href: "/invest", label: "Grow wealth", icon: Sprout, locked: !FEATURES.growWealth },
 ];
 
 export function isActive(pathname: string, href: string) {

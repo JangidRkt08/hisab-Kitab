@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,6 +23,7 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
     >
       <item.icon className="size-4.5" strokeWidth={active ? 2.4 : 2} />
       {item.label}
+      {item.locked && <Lock className="ml-auto size-3.5 opacity-60" aria-label="Locked" />}
     </Link>
   );
 }

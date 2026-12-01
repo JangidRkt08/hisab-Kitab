@@ -147,3 +147,16 @@ export function demoNetWorthHistory() {
   const totals = [52000, 58500, 63800, 70200, 76900, 85600];
   return totals.map((total, i) => ({ month: shiftMonth(month, i - 5), total }));
 }
+
+/** Sample repeating entries for preview mode. */
+export function demoRecurring() {
+  const prev = shiftMonth(todayISO().slice(0, 7), -1);
+  const cat = (n: string) => DEFAULT_CATEGORIES.find((c) => c.name === n)!;
+  const [upi, , card] = DEFAULT_ACCOUNTS;
+  return [
+    { id: "demo-r1", type: "income" as const, amount: 32000, note: "Salary", dayOfMonth: 1, lastDoneMonth: prev, category: cat("Salary"), account: upi },
+    { id: "demo-r2", type: "expense" as const, amount: 9000, note: "Room rent", dayOfMonth: 5, lastDoneMonth: prev, category: cat("Rent"), account: upi },
+    { id: "demo-r3", type: "expense" as const, amount: 2000, note: "Nifty 50 index fund SIP", dayOfMonth: 7, lastDoneMonth: prev, category: cat("Investments"), account: upi },
+    { id: "demo-r4", type: "expense" as const, amount: 299, note: "Jio recharge", dayOfMonth: 28, lastDoneMonth: prev, category: cat("Bills"), account: card },
+  ];
+}
