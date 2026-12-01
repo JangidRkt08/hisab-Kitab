@@ -64,3 +64,13 @@ export type Goal = {
   deadline: string | null;
   isEmergencyFund: boolean;
 };
+
+export type Investment = {
+  id: string;
+  name: string;
+  kind: "sip" | "ppf" | "nps" | "fd" | "rd" | "stocks" | "gold" | "other";
+  monthly: number;
+  invested: number;
+  currentValue: number;
+  startedOn: string | null;
+};

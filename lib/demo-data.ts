@@ -131,3 +131,19 @@ export function demoGoals() {
     { id: "demo-phone", name: "New phone", target: 25000, saved: 3000, deadline: `${shiftMonth(month, 8)}-01`, isEmergencyFund: false },
   ];
 }
+
+/** Sample investments for preview mode. */
+export function demoInvestments() {
+  const month = todayISO().slice(0, 7);
+  return [
+    { id: "demo-sip", name: "Nifty 50 index fund", kind: "sip" as const, monthly: 2000, invested: 24000, currentValue: 26150, startedOn: `${shiftMonth(month, -12)}-07` },
+    { id: "demo-ppf", name: "PPF (SBI)", kind: "ppf" as const, monthly: 500, invested: 6000, currentValue: 6230, startedOn: `${shiftMonth(month, -12)}-10` },
+  ];
+}
+
+/** Sample net-worth history for preview mode (oldest first). */
+export function demoNetWorthHistory() {
+  const month = todayISO().slice(0, 7);
+  const totals = [52000, 58500, 63800, 70200, 76900, 85600];
+  return totals.map((total, i) => ({ month: shiftMonth(month, i - 5), total }));
+}

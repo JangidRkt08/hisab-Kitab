@@ -5,6 +5,7 @@ import * as z from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { formatINR } from "@/lib/format";
+import { recordNetWorth } from "./wealth";
 
 type Result = { ok: true; preview?: boolean; saved?: number } | { ok: false; error: string };
 
@@ -33,6 +34,7 @@ export async function saveGoal(id: string | null, input: GoalInputType): Promise
   const supabase = await createClient();
   const { error } = id ? await supabase.from("goals").update(row).eq("id", id) : await supabase.from("goals").insert(row);
   if (error) return { ok: false, error: "Couldn't save the goal. Try again." };
+  await recordNetWorth();
   refresh();
   return { ok: true };
 }
@@ -42,6 +44,7 @@ export async function deleteGoal(id: string): Promise<Result> {
   const supabase = await createClient();
   const { error } = await supabase.from("goals").delete().eq("id", id);
   if (error) return { ok: false, error: "Couldn't delete. Try again." };
+  await recordNetWorth();
   refresh();
   return { ok: true };
 }
@@ -59,6 +62,7 @@ export async function moveMoney(id: string, delta: number): Promise<Result> {
   if (next < 0) return { ok: false, error: `Only ${formatINR(Number(data.saved))} is saved in this goal.` };
   const { error: upErr } = await supabase.from("goals").update({ saved: next }).eq("id", id);
   if (upErr) return { ok: false, error: "Couldn't update. Try again." };
+  await recordNetWorth();
   refresh();
   return { ok: true, saved: next };
 }
