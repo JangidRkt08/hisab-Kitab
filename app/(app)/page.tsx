@@ -98,6 +98,18 @@ async function HomeContent() {
               <dt className="text-muted-foreground">{d.incomeIsExpected ? "Expected income" : "Income"}</dt>
               <dd className="text-xl"><Money amount={d.income} tone="income" /></dd>
             </div>
+            {d.income === 0 ? (
+              <div className="col-span-2">
+                <dt className="text-muted-foreground">Left this month</dt>
+                <dd>
+                  <Link href="/budgets" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
+                    Set your take-home pay <ChevronRight className="size-4" />
+                  </Link>
+                  <span className="block text-xs text-muted-foreground">to see what&apos;s left and a safe daily limit</span>
+                </dd>
+              </div>
+            ) : (
+              <>
             <div>
               <dt className="text-muted-foreground">Left this month</dt>
               <dd className="text-xl"><Money amount={d.left} tone={d.left < 0 ? "spend" : "default"} /></dd>
@@ -109,6 +121,8 @@ async function HomeContent() {
                 <span className="text-sm text-muted-foreground"> /day · {d.daysLeft} {d.daysLeft === 1 ? "day" : "days"} left</span>
               </dd>
             </div>
+              </>
+            )}
           </dl>
         </div>
         {d.savingsRate !== null && hasData && (

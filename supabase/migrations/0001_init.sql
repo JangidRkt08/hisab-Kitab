@@ -198,3 +198,13 @@ create table keep_alive (id smallint primary key default 1, pinged_at timestampt
 insert into keep_alive default values;
 alter table keep_alive enable row level security;
 create policy "public ping read" on keep_alive for select using (true);
+
+-- ---------- API access ----------
+-- Explicit grants so the app works even on projects that don't expose new tables by default.
+-- Row Level Security above still limits every signed-in user to their own rows.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on
+  profiles, accounts, categories, friends, transactions, splits, settlements, budgets, goals, investments
+  to authenticated;
+grant select on friend_balances to authenticated;
+grant select on keep_alive to anon, authenticated;
