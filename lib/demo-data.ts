@@ -121,3 +121,13 @@ export const DEMO_BUDGETS: Record<string, number> = {
   Entertainment: 1500,
   Rent: 9000,
 };
+
+/** Sample goals for preview mode (deadlines relative to today). */
+export function demoGoals() {
+  const month = todayISO().slice(0, 7);
+  return [
+    { id: "demo-ef", name: "Emergency fund", target: 90000, saved: 42000, deadline: null, isEmergencyFund: true },
+    { id: "demo-goa", name: "Goa trip", target: 15000, saved: 6000, deadline: `${shiftMonth(month, 4)}-15`, isEmergencyFund: false },
+    { id: "demo-phone", name: "New phone", target: 25000, saved: 3000, deadline: `${shiftMonth(month, 8)}-01`, isEmergencyFund: false },
+  ];
+}

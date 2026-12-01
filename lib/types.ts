@@ -55,3 +55,12 @@ export type FriendSummary = Friend & {
 export type FriendActivity =
   | { kind: "split"; id: string; date: string; title: string; bill: number; paidByFriend: boolean; amount: number }
   | { kind: "settlement"; id: string; date: string; amount: number; accountName: string | null; note: string | null };
+
+export type Goal = {
+  id: string;
+  name: string;
+  target: number;
+  saved: number;
+  deadline: string | null;
+  isEmergencyFund: boolean;
+};
